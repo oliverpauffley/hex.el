@@ -3,5 +3,11 @@ name = "hexel"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
-emacs = { version = "0.23.0", features = ["emacs-32-experimental"] }
+libc = "0.2"
+
+[build-dependencies]
+bindgen = "*"
