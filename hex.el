@@ -9,7 +9,11 @@
             :data (make-vector (* 320 240) #xFF000000)))
 
 
-(insert (propertize "#" 'display my-canvas))#
+(insert (propertize "#" 'display my-canvas))
+
+
+
+#
 
 
 (defun hexel-random-color ()
