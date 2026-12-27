@@ -4,8 +4,10 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-use graphics::Context;
+use graphics::{Context, polygon};
 use graphics::{Transformed, circle_arc, ellipse, rectangle};
+use hexagon::point::{Point};
+use hexagon::hexagon::{flat_hex_corner};
 use std::os::raw;
 use std::{
     ffi::{CStr, CString},
@@ -14,6 +16,8 @@ use std::{
 
 
 mod canvas;
+mod hexagon;
+
 
 
 #[unsafe(no_mangle)]
@@ -126,6 +130,14 @@ unsafe extern "C" fn update_pixel_buffer(
             };
             let c = Context::new_abs(width as f64, height as f64);
             graphics::clear(canvas::from_argb(color), &mut g);
+            let center = Point::new(250.0, 250.0);
+
+            let hex = [0,1,2,3,4,5].map(|p|
+                flat_hex_corner(center, 10.0, p).to_array()
+            );
+
+            polygon([0.5,0.5,0.5,0.5], &hex, c.transform, &mut g);
+
 
             // Rectangle at (x, y, width, height)
             rectangle(

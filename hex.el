@@ -8,13 +8,7 @@
             :data-width 500 :data-height 500
             :data (make-vector (* 320 240) #xFF000000)))
 
-
-(insert (propertize "#" 'display my-canvas))
-
-
-
-#
-
+(insert (propertize "c" 'display my-canvas))c
 
 (defun hexel-random-color ()
   "Return a random opaque ARGB color."
