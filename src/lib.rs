@@ -133,7 +133,7 @@ unsafe extern "C" fn update_pixel_buffer(
             let center = Point::new(250.0, 250.0);
 
             let hex = [0,1,2,3,4,5].map(|p|
-                flat_hex_corner(center, 10.0, p).to_array()
+                flat_hex_corner(center, 50.0, p).to_array()
             );
 
             polygon([0.5,0.5,0.5,0.5], &hex, c.transform, &mut g);

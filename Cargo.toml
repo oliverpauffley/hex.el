@@ -6,9 +6,16 @@ edition = "2024"
 [lib]
 crate-type = ["cdylib"]
 
+[build-dependencies]
+bindgen = "*"
+
 [dependencies]
 piston2d-graphics = "0.45"
 libc = "0.2"
+arbitrary = { version = "1", features = ["derive"] }
 
-[build-dependencies]
-bindgen = "*"
+
+[dev-dependencies]
+quickcheck = "1.1.0"
+quickcheck_macros = "1.1.0"
+
