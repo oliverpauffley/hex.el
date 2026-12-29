@@ -6,7 +6,7 @@
 
 (setq my-canvas
       (list 'image :type 'canvas :id 'canvas-test-2
-            :data-width 500 :data-height 500
+            :data-width 700 :data-height 500
             ))
 
 (insert (propertize "c" 'display my-canvas))c
