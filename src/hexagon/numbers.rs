@@ -9,7 +9,17 @@ mod private {
 }
 
 pub trait Number:
-    private::Sealed + Signed + Copy + PartialOrd + Debug + Display + Sum + Product + Num + Into<f64>
+    private::Sealed
+    + Signed
+    + Copy
+    + PartialOrd
+    + Debug
+    + Display
+    + Sum
+    + Product
+    + Num
+    + Into<f64>
+    + From<i32>
 {
 }
 

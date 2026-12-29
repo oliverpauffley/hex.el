@@ -1,0 +1,237 @@
+use std::collections::HashMap;
+
+use graphics::{polygon, types::Color, Context, Graphics};
+
+use super::{
+    hexagon::{flat_hex_corner, HexCoordinate, Hexagon},
+    point::Point,
+};
+
+#[derive(Clone, Copy, Debug)]
+pub enum GridType {
+    Rose { width: usize, height: usize },
+    Hexagon { size: usize },
+    Rectangle { width: usize, height: usize },
+}
+
+impl GridType {
+    /// From the maximum allowed width and height derive the largest hexagon sizes that will fit
+    fn hex_size(&self, border: usize, c_width: usize, c_height: usize) -> f64 {
+        let max_width = c_width - border * 2;
+        let max_height = c_height - border * 2;
+
+        match self {
+            GridType::Rose { width, height } => {
+                // TODO
+                1.0
+            }
+            GridType::Hexagon { size } => {
+                // TODO
+                1.0
+            }
+            GridType::Rectangle { width, height } => {
+                let r_from_width = max_width as f64 / (1.5 * *width as f64 + 0.5);
+                let r_from_height = max_height as f64 / (3f64.sqrt() * (*height as f64 + 0.5));
+                r_from_width.min(r_from_height)
+            }
+        }
+    }
+
+    fn coords(&self) -> Vec<HexCoordinate<i32>> {
+        match self {
+            GridType::Rose { width, height } => todo!(),
+            GridType::Hexagon { size } => todo!(),
+            GridType::Rectangle { width, height } => {
+                let mut coords = Vec::with_capacity(width * height);
+                for x in (0..(*width as i32)) {
+                    for y in (0..(*height as i32)) {
+                        coords.push(HexCoordinate::from_cartesian(x, y))
+                    }
+                }
+                coords
+            }
+        }
+    }
+}
+
+pub struct GridConfigBuilder {
+    /// The number of pixels around the edge to keep empty
+    border: usize,
+    /// Background color of canvas.
+    bg_color: Color,
+    /// The total width of the canvas in pixels.
+    canvas_width: Option<usize>,
+    /// The total height of the canvas in pixels.
+    canvas_height: Option<usize>,
+}
+
+impl Default for GridConfigBuilder {
+    fn default() -> Self {
+        Self {
+            border: 10,
+            bg_color: [0.0, 0.0, 0.0, 0.0],
+            canvas_width: None,
+            canvas_height: None,
+        }
+    }
+}
+
+impl GridConfigBuilder {
+    pub fn border(mut self, border: usize) -> Self {
+        self.border = border;
+        self
+    }
+
+    pub fn bg_color(mut self, bg_color: Color) -> Self {
+        self.bg_color = bg_color;
+        self
+    }
+
+    pub fn canvas_width(mut self, canvas_width: usize) -> Self {
+        self.canvas_width = Some(canvas_width);
+        self
+    }
+
+    pub fn canvas_height(mut self, canvas_height: usize) -> Self {
+        self.canvas_height = Some(canvas_height);
+        self
+    }
+
+    pub fn build(self) -> Option<GridConfig> {
+        if self.canvas_height.is_none() || self.canvas_width.is_none() {
+            return None;
+        }
+        Some(GridConfig {
+            border: self.border,
+            bg_color: self.bg_color,
+            canvas_width: self.canvas_width.unwrap(),
+            canvas_height: self.canvas_height.unwrap(),
+        })
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
+pub struct GridConfig {
+    /// The number of pixels around the edge to keep empty
+    border: usize,
+    /// Background color of canvas.
+    bg_color: Color,
+    /// The total width of the canvas in pixels.
+    canvas_width: usize,
+    /// The total height of the canvas in pixels.
+    canvas_height: usize,
+}
+
+impl GridConfig {
+    pub fn builder() -> GridConfigBuilder {
+        GridConfigBuilder::default()
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Grid {
+    config: GridConfig,
+    hexes: HashMap<HexCoordinate<i32>, Hexagon>,
+    /// The distance from the center to the hexagon's outer circle.
+    hex_size: f64,
+}
+
+impl Grid {
+    pub fn get(&self, coord: HexCoordinate<i32>) -> Option<&Hexagon> {
+        self.hexes.get(&coord)
+    }
+
+    pub fn set(&mut self, coord: HexCoordinate<i32>, value: Hexagon) {
+        _ = self.hexes.insert(coord, value);
+    }
+
+    pub fn new(config: GridConfig, grid_type: GridType) -> Self {
+        let coords = grid_type.coords();
+        let hex_size = grid_type.hex_size(config.border, config.canvas_width, config.canvas_height);
+
+        // TODO deriving this from input values
+        let coordV = coords.into_iter().map(|c| {
+            (
+                c,
+                Hexagon {
+                    color: [0.6, 0.8, 0.7, 0.7],
+                    is_obstacle: false,
+                },
+            )
+        });
+
+        Grid {
+            config,
+            hexes: HashMap::from_iter(coordV),
+            hex_size,
+        }
+    }
+
+    pub fn to_pixel(&self, coord: HexCoordinate<i32>) -> Point {
+        let x = (3. / 2.0 * coord.q() as f64) * self.hex_size;
+        let y = ((3.0 as f64).sqrt() / 2.0 * coord.q() as f64
+            + (3.0 as f64).sqrt() * coord.r() as f64)
+            * self.hex_size;
+
+        // shift over the border and the size of hex
+        let x_origin = x + self.config.border as f64 + self.hex_size;
+        let y_origin = y + self.config.border as f64 + 3f64.sqrt() / 2.0 * self.hex_size;
+        Point {
+            x: x_origin,
+            y: y_origin,
+        }
+    }
+
+    pub fn draw<G>(&self, c: Context, g: &mut G)
+    where
+        G: Graphics,
+    {
+        self.hexes.iter().for_each(|(coord, hex)| {
+            let center = self.to_pixel(*coord);
+            let corners =
+                [0, 1, 2, 3, 4, 5].map(|p| flat_hex_corner(center, self.hex_size, p).to_array());
+            polygon(hex.color, &corners, c.transform, g);
+            // TODO if borders draw those?
+            // TODO maybe section out the hex into sections that would take labels?
+            // Label borders?
+            // TODO all the custom hex stuff
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+
+    #[test]
+    fn test_coords() {
+        let grid_t = GridType::Rectangle {
+            width: 5,
+            height: 3,
+        };
+
+        let mut expected = vec![
+            HexCoordinate::new(0, 0),
+            HexCoordinate::new(0, 1),
+            HexCoordinate::new(0, 2),
+            HexCoordinate::new(1, 0),
+            HexCoordinate::new(1, 1),
+            HexCoordinate::new(1, 2),
+            HexCoordinate::new(2, -1),
+            HexCoordinate::new(2, 0),
+            HexCoordinate::new(2, 1),
+            HexCoordinate::new(3, -1),
+            HexCoordinate::new(3, 0),
+            HexCoordinate::new(3, 1),
+            HexCoordinate::new(4, -2),
+            HexCoordinate::new(4, -1),
+            HexCoordinate::new(4, 0),
+        ];
+        expected.sort();
+        let mut got = grid_t.coords();
+        got.sort();
+
+        assert_eq!(got, expected);
+    }
+}

@@ -6,6 +6,7 @@ include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
 use graphics::{Context, polygon};
 use graphics::{Transformed, circle_arc, ellipse, rectangle};
+use hexagon::grid::{GridConfig, GridType, Grid};
 use hexagon::point::{Point};
 use hexagon::hexagon::{flat_hex_corner};
 use std::os::raw;
@@ -130,38 +131,14 @@ unsafe extern "C" fn update_pixel_buffer(
             };
             let c = Context::new_abs(width as f64, height as f64);
             graphics::clear(canvas::from_argb(color), &mut g);
-            let center = Point::new(250.0, 250.0);
 
-            let hex = [0,1,2,3,4,5].map(|p|
-                flat_hex_corner(center, 50.0, p).to_array()
-            );
+            let config = GridConfig::builder().border(0).canvas_width(width).canvas_height(height).build().unwrap();
 
-            polygon([0.5,0.5,0.5,0.5], &hex, c.transform, &mut g);
+            let g_type = GridType::Rectangle{width: 5, height: 3};
 
+            let grid = Grid::new(config, g_type);
 
-            // Rectangle at (x, y, width, height)
-            rectangle(
-                [0.25, 0.65, 0.95, 1.0],
-                [50.0, 50.0, 180.0, 90.0],
-                c.transform,
-                &mut g,
-            );
-
-            // Filled circle/ellipse around a center point
-            let center = ellipse::circle(320.0, 180.0, 45.0);
-            ellipse([0.95, 0.55, 0.20, 1.0], center, c.transform, &mut g);
-
-            // Rotated arc around a pivot
-            let transform = c.transform.trans(140.0, 260.0).rot_rad(0.4);
-            circle_arc(
-                [0.90, 0.92, 0.96, 1.0],
-                6.0,
-                0.0,
-                std::f64::consts::PI * 1.25,
-                [-40.0, -40.0, 80.0, 80.0],
-                transform,
-                &mut g,
-            );
+            grid.draw(c,&mut g);
         }
 
         call(env, c"canvas-refresh", &mut [canvas]);

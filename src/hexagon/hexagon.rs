@@ -1,11 +1,14 @@
 use std::ops::{Add, Mul, Sub};
 
+use graphics::types::Color;
+use num_traits::One;
+
 use super::point::Point;
 
 use super::numbers::Number;
 
 /// Axial coordinates for a hexagon
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct HexCoordinate<T: Number> {
     q: T,
     r: T,
@@ -31,7 +34,7 @@ impl<T: Number> HexCoordinate<T> {
     }
     /// Get the cube coordinates for the hexagon.
     /// see https://www.redblobgames.com/grids/hexagons/#coordinates-cube
-    pub fn cube(self) -> HexCubeCoordinate<T> {
+    pub fn to_cube(self) -> HexCubeCoordinate<T> {
         HexCubeCoordinate {
             q: self.q,
             r: self.r,
@@ -56,12 +59,43 @@ impl<T: Number> HexCoordinate<T> {
         ((dq * dq + dr * dr + dq * dr).into() as i32).isqrt()
     }
 
-    pub fn axial_round(frac: HexCoordinate<f64>) -> HexCoordinate<i32> {
-        frac.cube().cube_round().to_axial()
+    pub fn round(frac: HexCoordinate<f64>) -> HexCoordinate<i32> {
+        frac.to_cube().cube_round().to_axial()
+    }
+
+    fn lerp(a: Self, b: Self, t: f64) -> HexCoordinate<f64> {
+        HexCoordinate {
+            q: self::lerp(a.q(), b.q(), t),
+            r: self::lerp(a.r(), b.r(), t),
+        }
+    }
+
+    fn linedraw(a: Self, b: Self) -> Vec<HexCoordinate<i32>> {
+        let n = HexCoordinate::distance(a, b);
+        (0..n + 1)
+            .map(|p| {
+                println!("{}", p);
+                HexCoordinate::<i32>::round(HexCoordinate::lerp(a, b, (1.0 / n as f64) * p as f64))
+            })
+            .collect()
+    }
+
+    pub fn from_cartesian(x: i32, y: i32) -> Self {
+        let parity = x & 1;
+        let q = x;
+        let r = y - (x - parity) / 2;
+        HexCoordinate {
+            q: q.into(),
+            r: r.into(),
+        }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+fn lerp<T: Number>(a: T, b: T, t: f64) -> f64 {
+    (a + (b - a)).into() * t
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct HexCubeCoordinate<T: Number> {
     q: T,
     r: T,
@@ -169,8 +203,8 @@ impl<T: Number> Sub for HexCoordinate<T> {
 /// a hexagon with
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hexagon {
-    center: HexCoordinate<i32>,
-    size: f64,
+    pub color: Color,
+    pub is_obstacle: bool,
 }
 
 /// Get the corner of a hexagon with center and size. Corners are valid from 0 -> 5
@@ -251,5 +285,44 @@ mod tests {
         assert_eq!(hexPoints[3], P!(-1.0, 0.0));
         assert_eq!(hexPoints[4], P!(-0.5, -0.8660));
         assert_eq!(hexPoints[5], P!(0.5, -0.8660));
+    }
+
+    #[quickcheck]
+    fn roundtrip_to_cube(coord: HexCoordinate<i32>) -> bool {
+        coord.to_cube().to_axial() == coord
+    }
+
+    #[test]
+    fn test_line_draw() {
+        let p1 = HexCoordinate::<i32>::new(0, 0);
+        let p2 = HexCoordinate::<i32>::new(-4, 0);
+
+        let line = HexCoordinate::linedraw(p1, p2);
+        let expected = vec![
+            HexCoordinate::<i32>::new(0, 0),
+            HexCoordinate::<i32>::new(-1, 0),
+            HexCoordinate::<i32>::new(-2, 0),
+            HexCoordinate::<i32>::new(-3, 0),
+            HexCoordinate::<i32>::new(-4, 0),
+        ];
+
+        assert_eq!(line, expected)
+    }
+
+    #[test]
+    fn test_coord_to_cartesian() {
+        assert_eq!(
+            HexCoordinate::<i32>::from_cartesian(4, 0),
+            HexCoordinate::<i32>::new(4, -2)
+        );
+        assert_eq!(
+            HexCoordinate::<i32>::from_cartesian(0, 5),
+            HexCoordinate::<i32>::new(0, 5)
+        );
+
+        assert_eq!(
+            HexCoordinate::<i32>::from_cartesian(3, 1),
+            HexCoordinate::<i32>::new(3, 0)
+        )
     }
 }
