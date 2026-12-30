@@ -37,13 +37,13 @@ impl GridType {
             GridType::Hexagon { size } => {
                 let isize = *size as i32;
                 let center = HexCoordinate::from_cartesian(isize, isize);
-                let mut coords = HexCoordinate::<i32>::within_range(&center, isize);
+                let coords = HexCoordinate::<i32>::within_range(&center, isize);
                 coords
             }
             GridType::Rectangle { width, height } => {
                 let mut coords = Vec::with_capacity(width * height);
-                for x in (0..(*width as i32)) {
-                    for y in (0..(*height as i32)) {
+                for x in 0..(*width as i32) {
+                    for y in 0..(*height as i32) {
                         coords.push(HexCoordinate::from_cartesian(x, y))
                     }
                 }
@@ -53,6 +53,7 @@ impl GridType {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
 pub struct GridConfigBuilder {
     /// The number of pixels around the edge to keep empty
     border: usize,
@@ -196,6 +197,7 @@ impl Grid {
     where
         G: Graphics,
     {
+        graphics::clear(self.config.bg_color, g);
         self.hexes.iter().for_each(|(coord, hex)| {
             let center = self.to_pixel(*coord);
             let corners =

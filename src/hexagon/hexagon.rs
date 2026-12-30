@@ -218,6 +218,16 @@ pub struct Hexagon {
     pub border: Option<Border>,
 }
 
+impl Default for Hexagon {
+    fn default() -> Self {
+        Self {
+            color: Default::default(),
+            is_obstacle: false,
+            border: None,
+        }
+    }
+}
+
 /// Get the corner of a hexagon with center and size. Corners are valid from 0 -> 5
 pub fn flat_hex_corner(center: Point, size: f64, corner: i32) -> Point {
     let angle_deg = (60.0).mul(corner as f64);

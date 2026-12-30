@@ -10,7 +10,8 @@
 
 (insert (propertize "c" 'display my-canvas))c
 
-(hexel-update-pixel my-canvas #x9990000)
+(hexel-update-pixel my-canvas '(:grid_type "rectangle" :width 10 :height 10 :border 10))
+(hexel-update-pixel my-canvas '(:grid_type "hexagon" :size 2 :border 50 :bg_color #x9990000))
 
 
 (defun hexel-random-color ()

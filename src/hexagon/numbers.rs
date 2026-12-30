@@ -1,4 +1,4 @@
-use num_traits::{Num, Pow, Signed};
+use num_traits::{Num, Signed};
 use std::fmt::{Debug, Display};
 use std::iter::{Product, Sum};
 

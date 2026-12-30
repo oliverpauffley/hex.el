@@ -17,13 +17,12 @@ You must first create a canvas image on the emacs side that is then passed to th
 #+end_src
 
 ** TODO 
-*** TODO Passing data between emacs and rust
-Need a way of passing initial configuration to the rust lib but also potentially passing the built hex grid back to emacs to avoid re-parsing?
 *** TODO Other hex lib functions
 **** TODO Rings
 **** TODO Path finding
 **** TODO Pixel to hex
 Needed for mouse interaction with emacs
+*** TODO better error handling
 *** TODO Visual Improvements
 **** TODO Obstacles
 Set a particular colour/image?
@@ -37,6 +36,8 @@ I think we can spread these around hexes if large enough
 For marking barriers etc
 **** TODO Row column labels
 On the outer edge/border for tracking locations
+*** TODO Passing hex colors to the config
+Should pass a plist from axial coords to the individual hex config
 ** Thanks
 Based heavily on writing by [[https://monadicsheep.org/blog/an-introduction-to-canvas-in-emacs.html][Divya]] and also the hex library guidance from [[https://www.redblobgames.com/grids/hexagons/][Red Blob Games]]. Uses the rust game engine library [[https://docs.rs/piston/latest/piston/][Piston]] to draw the images.
    

@@ -4,11 +4,8 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-use graphics::{Context, polygon};
-use graphics::{Transformed, circle_arc, ellipse, rectangle};
+use graphics::Context;
 use hexagon::grid::{GridConfig, GridType, Grid};
-use hexagon::point::{Point};
-use hexagon::hexagon::{flat_hex_corner};
 use std::os::raw;
 use std::{
     ffi::{CStr, CString},
@@ -78,7 +75,7 @@ pub unsafe extern "C" fn emacs_module_init(ert: *mut emacs_runtime) -> libc::c_i
     }
 }
 
-unsafe extern "C" fn new_function_name(
+fn new_function_name(
     env: *mut emacs_env,
     module_name: &str,
     function_name: &str,
@@ -99,16 +96,16 @@ unsafe extern "C" fn update_pixel_buffer(
 ) -> emacs_value {
     unsafe {
         let canvas = *args;
-        let color = (*env).extract_integer.unwrap()(env, *args.add(1));
-        let color = color as u32;
         let nil = intern(env, c"nil");
 
         // get the canvas size and data from emacs
         let plist = call(env, c"cdr", &mut [canvas]);
         let mut size = [0usize; 2];
-        for (i, key) in [c":data-width", c":data-height"].into_iter().enumerate() {
-            let key = intern(env, key);
-            let value = call(env, c"plist-get", &mut [plist, key]);
+        for (i, key) in [":data-width", ":data-height"].into_iter().enumerate() {
+            let value = match plist_get(env, plist, key){
+                Some(value) => value,
+                None => return nil,
+            };
             let n = (*env).extract_integer.unwrap()(env, value);
             if failed(env) || n <= 0 {
                 return nil;
@@ -130,11 +127,11 @@ unsafe extern "C" fn update_pixel_buffer(
                 height,
             };
             let c = Context::new_abs(width as f64, height as f64);
-            graphics::clear(canvas::from_argb(color), &mut g);
 
-            let config = GridConfig::builder().border(10).canvas_width(width).canvas_height(height).build().unwrap();
-
-            let g_type = GridType::Hexagon { size: 3 };
+            let (g_type, config) = match get_hex_config(env, *args.add(1), width, height){
+                Some((t,c)) => (t,c),
+                None => return nil,
+            };
 
             let grid = Grid::new(config, g_type);
 
@@ -155,3 +152,81 @@ where
     unsafe { (*env).make_string.unwrap()(env, c_string.as_ptr(), len) }
 }
 
+// Copy an Emacs string into a Rust String.
+unsafe fn get_string(env: *mut emacs_env, value: emacs_value) -> Option<String> {
+    unsafe {
+        let copy = (*env).copy_string_contents?;
+        let mut len: isize = 0;
+        if !copy(env, value, std::ptr::null_mut(), &mut len) {
+            return None;
+        }
+        let mut buf = vec![0u8; len as usize];
+        if !copy(env, value, buf.as_mut_ptr().cast(), &mut len) {
+            return None;
+        }
+        buf.pop(); // drop the NUL
+        Some(String::from_utf8_lossy(&buf).into_owned())
+    }
+}
+
+/// parse the incoming emacs value into rust values
+pub fn get_hex_config(env: *mut emacs_env, plist: *mut emacs_value_tag, c_width: usize, c_height: usize) -> Option<(GridType, GridConfig)> {
+    unsafe {
+        let g_type = plist_get(env, plist, ":grid_type")?;
+        let g_type = get_string(env, g_type)?;
+
+        let grid_type = match g_type.as_str() {
+            "rectangle" =>  {
+                let e_width = plist_get(env, plist, ":width")?;
+                let width = (*env).extract_integer.unwrap()(env, e_width);
+                let e_height = plist_get(env, plist, ":height")?;
+                let height = (*env).extract_integer.unwrap()(env, e_height);
+
+                GridType::Rectangle { width: width as usize, height: height as usize }
+            }
+            "hexagon" => {
+                let e_size = plist_get(env, plist, ":size")?;
+                let size = (*env).extract_integer.unwrap()(env, e_size);
+                GridType::Hexagon { size: size as usize }
+            }
+            _ => {
+                return None
+            }
+        };
+
+        let mut config = GridConfig::builder().canvas_width(c_width).canvas_height(c_height);
+        match plist_get(env, plist, ":border") {
+            Some(b) => {
+                let border = (*env).extract_integer.unwrap()(env, b);
+                config = config.border(border as usize);
+            }
+            None => {},
+        }
+
+        match plist_get(env, plist, ":bg_color") {
+            Some(bg) => {
+        let color = (*env).extract_integer.unwrap()(env, bg);
+                let color = color as u32;
+                config = config.bg_color(canvas::from_argb(color));
+            }
+            None => {},
+        }
+
+
+        Some((grid_type, config.build()?))
+    }
+}
+
+
+unsafe fn plist_get(env: *mut emacs_env, plist: emacs_value, key: &str) -> Option<emacs_value> {
+    unsafe {
+        let key = CString::new(key).ok()?;
+        let key = intern(env, &key);
+        let value = call(env, c"plist-get", &mut [plist, key]);
+
+        if failed(env) || !(*env).is_not_nil?(env, value) {
+            return None;
+        }
+        Some(value)
+    }
+}
