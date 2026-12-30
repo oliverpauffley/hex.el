@@ -134,7 +134,7 @@ unsafe extern "C" fn update_pixel_buffer(
 
             let config = GridConfig::builder().border(10).canvas_width(width).canvas_height(height).build().unwrap();
 
-            let g_type = GridType::Rectangle{width: 20, height: 10};
+            let g_type = GridType::Hexagon { size: 3 };
 
             let grid = Grid::new(config, g_type);
 

@@ -59,6 +59,16 @@ impl<T: Number> HexCoordinate<T> {
         ((dq * dq + dr * dr + dq * dr).into() as i32).isqrt()
     }
 
+    /// From a coordinate find hexagons within distance.
+    pub fn within_range(center: &HexCoordinate<i32>, n: i32) -> Vec<HexCoordinate<i32>> {
+        (-n..=n)
+            .flat_map(|q| {
+                ((-n).max(-q - n)..=n.min(-q + n))
+                    .map(move |r| *center + HexCoordinate::<i32>::new(q, r))
+            })
+            .collect()
+    }
+
     pub fn round(frac: HexCoordinate<f64>) -> HexCoordinate<i32> {
         frac.to_cube().cube_round().to_axial()
     }

@@ -17,9 +17,6 @@ You must first create a canvas image on the emacs side that is then passed to th
 #+end_src
 
 ** TODO 
-*** TODO Other grid types
-**** TODO Rose
-**** TODO Hex
 *** TODO Passing data between emacs and rust
 Need a way of passing initial configuration to the rust lib but also potentially passing the built hex grid back to emacs to avoid re-parsing?
 *** TODO Other hex lib functions

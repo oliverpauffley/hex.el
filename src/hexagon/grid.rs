@@ -9,7 +9,6 @@ use super::{
 
 #[derive(Clone, Copy, Debug)]
 pub enum GridType {
-    Rose { width: usize, height: usize },
     Hexagon { size: usize },
     Rectangle { width: usize, height: usize },
 }
@@ -17,30 +16,30 @@ pub enum GridType {
 impl GridType {
     /// From the maximum allowed width and height derive the largest hexagon sizes that will fit
     fn hex_size(&self, border: usize, c_width: usize, c_height: usize) -> f64 {
-        let max_width = c_width - border * 2;
-        let max_height = c_height - border * 2;
+        let max_width = c_width.saturating_sub(border * 2) as f64;
+        let max_height = c_height.saturating_sub(border * 2) as f64;
 
-        match self {
-            GridType::Rose { width, height } => {
-                // TODO
-                1.0
-            }
+        let (columns, rows) = match self {
+            GridType::Rectangle { width, height } => (*width as f64, *height as f64 + 0.5),
             GridType::Hexagon { size } => {
-                // TODO
-                1.0
+                let diameter = (2 * *size + 1) as f64;
+                (diameter, diameter)
             }
-            GridType::Rectangle { width, height } => {
-                let r_from_width = max_width as f64 / (1.5 * *width as f64 + 0.5);
-                let r_from_height = max_height as f64 / (3f64.sqrt() * (*height as f64 + 0.5));
-                r_from_width.min(r_from_height)
-            }
-        }
+        };
+
+        let r_from_width = max_width / (1.5 * columns + 0.5);
+        let r_from_height = max_height / (3f64.sqrt() * rows);
+        r_from_width.min(r_from_height)
     }
 
     fn coords(&self) -> Vec<HexCoordinate<i32>> {
         match self {
-            GridType::Rose { width, height } => todo!(),
-            GridType::Hexagon { size } => todo!(),
+            GridType::Hexagon { size } => {
+                let isize = *size as i32;
+                let center = HexCoordinate::from_cartesian(isize, isize);
+                let mut coords = HexCoordinate::<i32>::within_range(&center, isize);
+                coords
+            }
             GridType::Rectangle { width, height } => {
                 let mut coords = Vec::with_capacity(width * height);
                 for x in (0..(*width as i32)) {
@@ -131,6 +130,7 @@ impl GridConfig {
 #[derive(Clone, Debug)]
 pub struct Grid {
     config: GridConfig,
+    grid_type: GridType,
     hexes: HashMap<HexCoordinate<i32>, Hexagon>,
     /// The distance from the center to the hexagon's outer circle.
     hex_size: f64,
@@ -166,23 +166,29 @@ impl Grid {
 
         Grid {
             config,
+            grid_type,
             hexes: HashMap::from_iter(coordV),
             hex_size,
         }
     }
 
     pub fn to_pixel(&self, coord: HexCoordinate<i32>) -> Point {
-        let x = (3. / 2.0 * coord.q() as f64) * self.hex_size;
-        let y = ((3.0 as f64).sqrt() / 2.0 * coord.q() as f64
-            + (3.0 as f64).sqrt() * coord.r() as f64)
-            * self.hex_size;
+        let sqrt3 = 3f64.sqrt();
+        let q = coord.q() as f64;
+        let r = coord.r() as f64;
 
-        // shift over the border and the size of hex
-        let x_origin = x + self.config.border as f64 + self.hex_size;
-        let y_origin = y + self.config.border as f64 + 3f64.sqrt() / 2.0 * self.hex_size;
+        let x = 1.5 * q * self.hex_size;
+        let y = sqrt3 * (r + q / 2.0) * self.hex_size;
+
+        let top_gap = match self.grid_type {
+            GridType::Hexagon { size } if size % 2 == 1 => sqrt3 / 2.0 * self.hex_size,
+            _ => 0.0,
+        };
+
+        let border = self.config.border as f64;
         Point {
-            x: x_origin,
-            y: y_origin,
+            x: x + border + self.hex_size,
+            y: y - top_gap + border + sqrt3 / 2.0 * self.hex_size,
         }
     }
 
