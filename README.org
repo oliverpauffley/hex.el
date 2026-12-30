@@ -1,0 +1,45 @@
+ * Hex.el
+
+   A hex drawing library for emacs. Runs as a dynamic module built in rust and uses the new emacs 32 canvas images to draw to a buffer.
+** How to use
+
+You must first create a canvas image on the emacs side that is then passed to the rust module for drawing.
+#+begin_src elisp
+(setq my-canvas
+      (list 'image :type 'canvas :id 'canvas-test-2
+            :data-width 700 :data-height 500
+            ))
+
+(insert (propertize "c" 'display my-canvas))
+
+;; Pass the canvas to the lib which is then automatically refreshed after rust has done it's work
+(hexel-update-pixel my-canvas #x9990000)
+#+end_src
+
+** TODO 
+*** TODO Other grid types
+**** TODO Rose
+**** TODO Hex
+*** TODO Passing data between emacs and rust
+Need a way of passing initial configuration to the rust lib but also potentially passing the built hex grid back to emacs to avoid re-parsing?
+*** TODO Other hex lib functions
+**** TODO Rings
+**** TODO Path finding
+**** TODO Pixel to hex
+Needed for mouse interaction with emacs
+*** TODO Visual Improvements
+**** TODO Obstacles
+Set a particular colour/image?
+**** TODO Background images
+**** TODO Image in hex
+**** TODO Label hexes
+I think we can spread these around hexes if large enough
+- one in center
+- in at each edge 
+**** TODO Specific borders
+For marking barriers etc
+**** TODO Row column labels
+On the outer edge/border for tracking locations
+** Thanks
+Based heavily on writing by [[https://monadicsheep.org/blog/an-introduction-to-canvas-in-emacs.html][Divya]] and also the hex library guidance from [[https://www.redblobgames.com/grids/hexagons/][Red Blob Games]]. Uses the rust game engine library [[https://docs.rs/piston/latest/piston/][Piston]] to draw the images.
+   
