@@ -205,6 +205,7 @@ impl<T: Number> Sub for HexCoordinate<T> {
 pub struct Hexagon {
     pub color: Color,
     pub is_obstacle: bool,
+    pub border: Option<Border>,
 }
 
 /// Get the corner of a hexagon with center and size. Corners are valid from 0 -> 5
@@ -212,6 +213,12 @@ pub fn flat_hex_corner(center: Point, size: f64, corner: i32) -> Point {
     let angle_deg = (60.0).mul(corner as f64);
     let (sin, cos) = angle_deg.to_radians().sin_cos();
     Point::new(center.x + size * cos, center.y + size * sin)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Border {
+    pub width: f64,
+    pub color: Color,
 }
 
 #[cfg(test)]

@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use graphics::{polygon, types::Color, Context, Graphics};
+use graphics::{line, polygon, types::Color, Context, Graphics};
 
 use super::{
-    hexagon::{flat_hex_corner, HexCoordinate, Hexagon},
+    hexagon::{flat_hex_corner, Border, HexCoordinate, Hexagon},
     point::Point,
 };
 
@@ -149,13 +149,17 @@ impl Grid {
         let coords = grid_type.coords();
         let hex_size = grid_type.hex_size(config.border, config.canvas_width, config.canvas_height);
 
-        // TODO deriving this from input values
+        // TODO derive this from input values
         let coordV = coords.into_iter().map(|c| {
             (
                 c,
                 Hexagon {
                     color: [0.6, 0.8, 0.7, 0.7],
                     is_obstacle: false,
+                    border: Some(Border {
+                        color: [1.0, 1.0, 1.0, 1.0],
+                        width: 2.0,
+                    }),
                 },
             )
         });
@@ -191,6 +195,13 @@ impl Grid {
             let corners =
                 [0, 1, 2, 3, 4, 5].map(|p| flat_hex_corner(center, self.hex_size, p).to_array());
             polygon(hex.color, &corners, c.transform, g);
+            if let Some(b) = &hex.border {
+                for i in 0..6 {
+                    let [x1, y1] = corners[i];
+                    let [x2, y2] = corners[(i + 1) % 6];
+                    line(b.color, b.width, [x1, y1, x2, y2], c.transform, g);
+                }
+            }
             // TODO if borders draw those?
             // TODO maybe section out the hex into sections that would take labels?
             // Label borders?

@@ -132,9 +132,9 @@ unsafe extern "C" fn update_pixel_buffer(
             let c = Context::new_abs(width as f64, height as f64);
             graphics::clear(canvas::from_argb(color), &mut g);
 
-            let config = GridConfig::builder().border(0).canvas_width(width).canvas_height(height).build().unwrap();
+            let config = GridConfig::builder().border(10).canvas_width(width).canvas_height(height).build().unwrap();
 
-            let g_type = GridType::Rectangle{width: 5, height: 3};
+            let g_type = GridType::Rectangle{width: 20, height: 10};
 
             let grid = Grid::new(config, g_type);
 
