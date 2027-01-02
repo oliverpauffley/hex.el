@@ -1,4 +1,5 @@
 use graphics::{DrawState, Graphics, ImageSize};
+use texture::{CreateTexture, Format, TextureOp, TextureSettings, UpdateTexture};
 
 pub struct Texture {
     pub width: u32,
@@ -9,6 +10,56 @@ pub struct Texture {
 impl ImageSize for Texture {
     fn get_size(&self) -> (u32, u32) {
         (self.width, self.height)
+    }
+}
+
+impl TextureOp<()> for Texture {
+    type Error = String;
+}
+
+impl CreateTexture<()> for Texture {
+    fn create<S: Into<[u32; 2]>>(
+        _factory: &mut (),
+        _format: Format,
+        memory: &[u8],
+        size: S,
+        _settings: &TextureSettings,
+    ) -> Result<Self, String> {
+        let [width, height] = size.into();
+        Ok(Texture {
+            width,
+            height,
+            rgba: memory.to_vec(),
+        })
+    }
+}
+
+impl UpdateTexture<()> for Texture {
+    fn update<O, S>(
+        &mut self,
+        _factory: &mut (),
+        _format: Format,
+        memory: &[u8],
+        offset: O,
+        size: S,
+    ) -> Result<(), String>
+    where
+        O: Into<[u32; 2]>,
+        S: Into<[u32; 2]>,
+    {
+        let [x, y] = offset.into();
+        let [w, h] = size.into();
+        if x + w > self.width || y + h > self.height {
+            return Err("update out of bounds".into());
+        }
+
+        let row = w as usize * 4;
+        for i in 0..h as usize {
+            let src = i * row;
+            let dst = ((y as usize + i) * self.width as usize + x as usize) * 4;
+            self.rgba[dst..dst + row].copy_from_slice(&memory[src..src + row]);
+        }
+        Ok(())
     }
 }
 

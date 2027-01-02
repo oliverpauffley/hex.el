@@ -1,9 +1,13 @@
 use std::collections::HashMap;
 
-use graphics::{line, polygon, types::Color, Context, Graphics};
+use graphics::{
+    character, line, polygon, text,
+    types::{Color, FontSize},
+    Context, Graphics, Transformed,
+};
 
 use super::{
-    hexagon::{flat_hex_corner, Border, HexCoordinate, Hexagon},
+    hexagon::{flat_hex_corner, to_cartesian, Border, HexCoordinate, Hexagon},
     point::Point,
 };
 
@@ -63,6 +67,7 @@ pub struct GridConfigBuilder {
     canvas_width: Option<usize>,
     /// The total height of the canvas in pixels.
     canvas_height: Option<usize>,
+    coords_labelled: bool,
 }
 
 impl Default for GridConfigBuilder {
@@ -72,6 +77,7 @@ impl Default for GridConfigBuilder {
             bg_color: [0.0, 0.0, 0.0, 0.0],
             canvas_width: None,
             canvas_height: None,
+            coords_labelled: false,
         }
     }
 }
@@ -97,6 +103,11 @@ impl GridConfigBuilder {
         self
     }
 
+    pub fn coords_labelled(mut self, labelled: bool) -> Self {
+        self.coords_labelled = labelled;
+        self
+    }
+
     pub fn build(self) -> Option<GridConfig> {
         if self.canvas_height.is_none() || self.canvas_width.is_none() {
             return None;
@@ -106,6 +117,7 @@ impl GridConfigBuilder {
             bg_color: self.bg_color,
             canvas_width: self.canvas_width.unwrap(),
             canvas_height: self.canvas_height.unwrap(),
+            coords_labelled: self.coords_labelled,
         })
     }
 }
@@ -120,6 +132,8 @@ pub struct GridConfig {
     canvas_width: usize,
     /// The total height of the canvas in pixels.
     canvas_height: usize,
+    /// Should hexagons be labled with their coordinates?
+    coords_labelled: bool,
 }
 
 impl GridConfig {
@@ -128,7 +142,7 @@ impl GridConfig {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Grid {
     config: GridConfig,
     grid_type: GridType,
@@ -161,6 +175,7 @@ impl Grid {
                         color: [1.0, 1.0, 1.0, 1.0],
                         width: 2.0,
                     }),
+                    label: None,
                 },
             )
         });
@@ -193,9 +208,10 @@ impl Grid {
         }
     }
 
-    pub fn draw<G>(&self, c: Context, g: &mut G)
+    pub fn draw<C, G>(&self, c: Context, cache: &mut C, g: &mut G) -> Option<()>
     where
-        G: Graphics,
+        C: character::CharacterCache,
+        G: Graphics<Texture = <C as character::CharacterCache>::Texture>,
     {
         graphics::clear(self.config.bg_color, g);
         self.hexes.iter().for_each(|(coord, hex)| {
@@ -210,11 +226,26 @@ impl Grid {
                     line(b.color, b.width, [x1, y1, x2, y2], c.transform, g);
                 }
             }
+
+            if self.config.coords_labelled {
+                let (x, y) = to_cartesian(*coord);
+                // TODO config text color
+                text(
+                    [0.0, 0.0, 0.0, 1.0],
+                    (self.hex_size / 3.0).round() as u32,
+                    &format!("({},{})", x, y),
+                    cache,
+                    c.transform.trans(center.x - self.hex_size / 2.0, center.y),
+                    g,
+                )
+                .ok();
+            }
             // TODO if borders draw those?
             // TODO maybe section out the hex into sections that would take labels?
             // Label borders?
             // TODO all the custom hex stuff
         });
+        Some(())
     }
 }
 

@@ -4,6 +4,7 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
+use texture::TextureSettings;
 use graphics::Context;
 use hexagon::grid::{GridConfig, GridType, Grid};
 use std::os::raw;
@@ -11,11 +12,10 @@ use std::{
     ffi::{CStr, CString},
     slice,
 };
-
+ use graphics::glyph_cache::rusttype::GlyphCache;
 
 mod canvas;
 mod hexagon;
-
 
 
 #[unsafe(no_mangle)]
@@ -128,6 +128,9 @@ unsafe extern "C" fn update_pixel_buffer(
             };
             let c = Context::new_abs(width as f64, height as f64);
 
+            let font = "/Library/Fonts/Arial Unicode.ttf";
+            let mut glyphs = GlyphCache::new(font, (), TextureSettings::new()).unwrap();
+
             let (g_type, config) = match get_hex_config(env, *args.add(1), width, height){
                 Some((t,c)) => (t,c),
                 None => return nil,
@@ -135,7 +138,7 @@ unsafe extern "C" fn update_pixel_buffer(
 
             let grid = Grid::new(config, g_type);
 
-            grid.draw(c,&mut g);
+            grid.draw(c,&mut glyphs,&mut g);
         }
 
         call(env, c"canvas-refresh", &mut [canvas]);
@@ -170,7 +173,7 @@ unsafe fn get_string(env: *mut emacs_env, value: emacs_value) -> Option<String> 
 }
 
 /// parse the incoming emacs value into rust values
-pub fn get_hex_config(env: *mut emacs_env, plist: *mut emacs_value_tag, c_width: usize, c_height: usize) -> Option<(GridType, GridConfig)> {
+fn get_hex_config(env: *mut emacs_env, plist: *mut emacs_value_tag, c_width: usize, c_height: usize) -> Option<(GridType, GridConfig)> {
     unsafe {
         let g_type = plist_get(env, plist, ":grid_type")?;
         let g_type = get_string(env, g_type)?;
@@ -208,6 +211,18 @@ pub fn get_hex_config(env: *mut emacs_env, plist: *mut emacs_value_tag, c_width:
         let color = (*env).extract_integer.unwrap()(env, bg);
                 let color = color as u32;
                 config = config.bg_color(canvas::from_argb(color));
+            }
+            None => {},
+        }
+
+        match plist_get(env, plist, ":labelled") {
+            Some(l) => {
+                let e_labelled = get_string(env, l)?;
+                match e_labelled.as_str() {
+                    "true" | "True" => config =config.coords_labelled(true),
+                    _ => config =config.coords_labelled(false),
+
+                }
             }
             None => {},
         }

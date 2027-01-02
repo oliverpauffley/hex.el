@@ -1,7 +1,7 @@
 use std::ops::{Add, Mul, Sub};
 
 use graphics::types::Color;
-use num_traits::One;
+use graphics::Text;
 
 use super::point::Point;
 
@@ -80,6 +80,7 @@ impl<T: Number> HexCoordinate<T> {
         }
     }
 
+    /// Return the coordinates of all hexagons on a line between a and b.
     fn linedraw(a: Self, b: Self) -> Vec<HexCoordinate<i32>> {
         let n = HexCoordinate::distance(a, b);
         (0..n + 1)
@@ -99,6 +100,13 @@ impl<T: Number> HexCoordinate<T> {
             r: r.into(),
         }
     }
+}
+
+pub fn to_cartesian(hex: HexCoordinate<i32>) -> (i32, i32) {
+    let parity = hex.q & 1;
+    let col = hex.q;
+    let row = hex.r + (hex.q - parity) / 2;
+    return (col, row);
 }
 
 fn lerp<T: Number>(a: T, b: T, t: f64) -> f64 {
@@ -210,12 +218,12 @@ impl<T: Number> Sub for HexCoordinate<T> {
     }
 }
 
-/// a hexagon with
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub struct Hexagon {
     pub color: Color,
     pub is_obstacle: bool,
     pub border: Option<Border>,
+    pub label: Option<Label>,
 }
 
 impl Default for Hexagon {
@@ -224,6 +232,7 @@ impl Default for Hexagon {
             color: Default::default(),
             is_obstacle: false,
             border: None,
+            label: None,
         }
     }
 }
@@ -239,6 +248,12 @@ pub fn flat_hex_corner(center: Point, size: f64, corner: i32) -> Point {
 pub struct Border {
     pub width: f64,
     pub color: Color,
+}
+
+#[derive(Clone, Copy)]
+pub enum Label {
+    LabelCoordinate,
+    LabelText { inner: Text },
 }
 
 #[cfg(test)]

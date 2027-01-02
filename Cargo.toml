@@ -10,7 +10,8 @@ crate-type = ["cdylib"]
 bindgen = "*"
 
 [dependencies]
-piston2d-graphics = "0.45"
+piston2d-graphics = { version = "0.45", features = ["glyph_cache_rusttype"] }
+piston-texture = "*"
 libc = "0.2"
 arbitrary = { version = "1", features = ["derive"] }
 num-traits = "0.2.19"

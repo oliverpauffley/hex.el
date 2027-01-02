@@ -8,12 +8,12 @@ in
 pkgs.mkShell {
   packages = [
     toolchain
+    pkgs.rustup
+    pkgs.clippy
+    pkgs.cargo
   ];
   nativeBuildInputs = [
-    pkgs.cargo
-    pkgs.rustup
     pkgs.rustc
-    pkgs.clippy
     pkgs.rustPlatform.bindgenHook
   ];
   RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
